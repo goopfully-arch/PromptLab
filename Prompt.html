@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Viral Creator</title>
+    
+    <!-- Speed Optimizations: Server se jaldi connect karne ke liye -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://telegram.org">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        tg_bg: 'var(--tg-theme-bg-color, #111827)',
+                        tg_text: 'var(--tg-theme-text-color, #f3f4f6)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- FontAwesome Icons (Fast Async Loading) -->
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(128, 128, 128, 0.1); }
+        ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.3); border-radius: 10px; }
+        
+        .glass-panel {
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top: 3px solid #3b82f6;
+            width: 20px;
+            height: 20px;
+            -webkit-animation: spin 1s linear infinite;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex flex-col items-center bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+
+    <!-- Top Navigation -->
+    <div class="w-full max-w-md flex justify-between items-center mb-2 mt-2 px-2">
+        <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-white dark:bg-gray-800 shadow-md flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-blue-500 transition-colors">
+            <i id="themeIcon" class="fa-solid fa-sun text-lg"></i>
+        </button>
+        <button onclick="openSettings()" class="w-10 h-10 rounded-full bg-white dark:bg-gray-800 shadow-md flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-blue-500 transition-colors">
+            <i class="fa-solid fa-gear text-lg"></i>
+        </button>
+    </div>
+
+    <!-- App Container -->
+    <div class="w-full max-w-md w-full pb-20 relative">
+        
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <div class="w-16 h-16 bg-gradient-to-tr from-blue-500 to-purple-600 rounded-2xl mx-auto flex items-center justify-center mb-3 shadow-lg shadow-blue-500/30 transform transition-transform hover:scale-105">
+                <i class="fa-solid fa-bolt text-3xl text-white"></i>
+            </div>
+            <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-500 to-purple-500 dark:from-blue-400 dark:to-purple-400">
+                Viral Content AI
+            </h1>
+            <p class="text-gray-500 dark:text-gray-400 text-sm mt-1" id="greetingText">Hi Creator! Apni next viral post banayein.</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="glass-panel bg-white/80 dark:bg-gray-800/80 rounded-3xl p-5 mb-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] border border-gray-100 dark:border-gray-700">
+            
+            <!-- Free Tries Counter -->
+            <div class="flex justify-between items-center mb-5 bg-blue-50 dark:bg-gray-900/50 p-3 rounded-xl border border-blue-100 dark:border-gray-700">
+                <span class="text-sm font-medium text-blue-800 dark:text-blue-300">
+                    <i class="fa-solid fa-gift text-blue-500 mr-2"></i> Free Tries:
+                </span>
+                <div class="flex items-center space-x-1.5" id="triesContainer">
+                    <!-- Dots will be injected here -->
+                </div>
+            </div>
+
+            <!-- Content Type Selection -->
+            <div class="mb-5">
+                <label class="block text-sm font-semibold mb-3 text-gray-700 dark:text-gray-300">Kya banana chahte hain?</label>
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <button onclick="selectType('hook')" id="btn-hook" class="type-btn py-2.5 px-1 text-xs sm:text-sm rounded-xl font-bold transition-all border shadow-sm">
+                        <i class="fa-solid fa-magnet block mb-1.5 text-lg"></i> Hooks
+                    </button>
+                    <button onclick="selectType('script')" id="btn-script" class="type-btn py-2.5 px-1 text-xs sm:text-sm rounded-xl font-bold transition-all border shadow-sm">
+                        <i class="fa-solid fa-video block mb-1.5 text-lg"></i> Script
+                    </button>
+                    <button onclick="selectType('meme')" id="btn-meme" class="type-btn py-2.5 px-1 text-xs sm:text-sm rounded-xl font-bold transition-all border shadow-sm">
+                        <i class="fa-solid fa-face-laugh-squint block mb-1.5 text-lg"></i> Meme
+                    </button>
+                </div>
+            </div>
+
+            <!-- Topic Input -->
+            <div class="mb-5">
+                <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Apna Topic likhein:</label>
+                <textarea id="topicInput" rows="3" class="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all resize-none shadow-inner" placeholder="Maslan: Youtube shorts viral kaise karen..."></textarea>
+            </div>
+
+            <!-- Action Button -->
+            <button id="generateBtn" onclick="handleGenerateClick()" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center transform active:scale-[0.98]">
+                <span id="btnText" class="flex items-center"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Generate Karein</span>
+                <div id="btnLoader" class="loader ml-3 hidden"></div>
+            </button>
+        </div>
+
+        <!-- Result Box (Hidden by default) -->
+        <div id="resultBox" class="glass-panel bg-white/90 dark:bg-gray-800/90 rounded-3xl p-5 shadow-xl border border-gray-100 dark:border-gray-700 hidden relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500"></div>
+            
+            <div class="flex justify-between items-center mb-4 border-b border-gray-100 dark:border-gray-700 pb-3 mt-1">
+                <h3 class="text-sm font-bold text-blue-600 dark:text-blue-400">
+                    <i class="fa-solid fa-check-circle mr-1"></i> Aapka Result:
+                </h3>
+                <button onclick="copyResult()" class="text-gray-500 hover:text-blue-500 dark:text-gray-400 dark:hover:text-white transition-colors bg-gray-100 dark:bg-gray-700 p-2 rounded-lg" title="Copy Karein">
+                    <i class="fa-regular fa-copy"></i>
+                </button>
+            </div>
+            
+            <div id="resultContent" class="text-gray-700 dark:text-gray-200 text-sm leading-relaxed whitespace-pre-wrap font-medium">
+                <!-- AI Generated text will appear here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/60 z-50 hidden flex-col items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl transform scale-95 transition-transform duration-300" id="settingsContent">
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-xl font-bold text-gray-800 dark:text-white"><i class="fa-solid fa-gear mr-2 text-blue-500"></i> Settings</h2>
+                <button onclick="closeSettings()" class="text-gray-400 hover:text-red-500 transition-colors p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="mb-5">
+                <label class="block text-sm font-semibold mb-2 text-gray-700 dark:text-gray-300">Google Gemini API Key:</label>
+                <input type="password" id="apiKeyInput" class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-gray-800 dark:text-white focus:outline-none focus:border-blue-500 mb-2" placeholder="Paste your key here...">
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                    App ko hamesha free chalane ke liye apni API key daalein. <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-500 underline">Yahan se free banayein</a>.
+                </p>
+            </div>
+            
+            <button onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl transition-colors">
+                Save Changes
+            </button>
+        </div>
+    </div>
+
+    <!-- Monetag Simulated Ad Modal (Popup) -->
+    <div id="adModal" class="fixed inset-0 bg-black/95 z-50 hidden flex-col items-center justify-center p-4 backdrop-blur-md opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-transform duration-300" id="adContent">
+            <i class="fa-solid fa-play-circle text-6xl text-blue-500 mb-4 animate-pulse"></i>
+            <h2 class="text-xl font-bold mb-2 text-gray-800 dark:text-white">Sponsor Ad Chal Raha Hai...</h2>
+            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6">Apne free try ko unlock karne ke liye ad pura dekhein.</p>
+            
+            <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-3 mb-4 overflow-hidden">
+                <div id="adProgressBar" class="bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full transition-all duration-1000 ease-linear" style="width: 0%"></div>
+            </div>
+            
+            <p id="adCountdownText" class="text-sm font-bold text-blue-500 mb-5">5 seconds baki hain...</p>
+            
+            <button id="closeAdBtn" onclick="closeAdAndReward()" class="w-full bg-gray-300 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-bold py-3 px-4 rounded-xl cursor-not-allowed transition-colors" disabled>
+                Ad Band Karein
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-5 py-3 rounded-2xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none z-[100] flex items-center font-medium">
+        <i id="toastIcon" class="mr-2"></i>
+        <span id="toastMsg">Message</span>
+    </div>
+
+    <script>
+        // --- Core Configuration & API Key ---
+        // WARNING: Frontend code mein API key dalna completely secure nahi hota. 
+        // Asal security ke liye backend server ka istemal zaroori hai.
+        const platformApiKey = "AIzaSyAEMZNwuGK0o2S_fQD-pSzWeYB9R6EaBE0"; // Aapki key yahan set kar di gayi hai
+        let userApiKey = localStorage.getItem('gemini_api_key') || "";
+        
+        // --- Telegram WebApp Initialization ---
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.expand();
+            tg.ready();
+            // Try to match Telegram Theme initially
+            if (tg.colorScheme) {
+                setTheme(tg.colorScheme === 'dark');
+            }
+        }
+
+        // Get User Name
+        const user = tg?.initDataUnsafe?.user;
+        if (user && user.first_name) {
+            document.getElementById('greetingText').innerText = `Hi ${user.first_name}! Apni next viral post banayein.`;
+        }
+
+        // --- App State ---
+        let freeTries = parseInt(localStorage.getItem('free_tries')) ?? 3;
+        if(isNaN(freeTries)) freeTries = 3;
+        
+        let selectedType = 'hook'; // hook, script, meme
+        let isGenerating = false;
+
+        // --- Theme Management ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                setTheme(savedTheme === 'dark');
+            } else {
+                // Check system preference
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                setTheme(prefersDark);
+            }
+        }
+
+        function setTheme(isDark) {
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').classList.replace('fa-moon', 'fa-sun');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').classList.replace('fa-sun', 'fa-moon');
+            }
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            setTheme(!isDark);
+            if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+        }
+
+        // --- UI Updates ---
+        function updateTriesUI() {
+            localStorage.setItem('free_tries', freeTries);
+            const container = document.getElementById('triesContainer');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 3; i++) {
+                if (i < freeTries) {
+                    container.innerHTML += `<div class="w-3 h-3 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]"></div>`;
+                } else {
+                    container.innerHTML += `<div class="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600"></div>`;
+                }
+            }
+
+            const btnText = document.getElementById('btnText');
+            const generateBtn = document.getElementById('generateBtn');
+            if (freeTries > 0) {
+                btnText.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Generate Karein`;
+                generateBtn.className = "w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center transform active:scale-[0.98]";
+            } else {
+                btnText.innerHTML = `<i class="fa-solid fa-video mr-2"></i> Ad Dekhein & Generate Karein`;
+                generateBtn.className = "w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-500/30 transition-all flex items-center justify-center transform active:scale-[0.98]";
+            }
+        }
+
+        function selectType(type) {
+            selectedType = type;
+            // Update button styles
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.className = "type-btn py-2.5 px-1 text-xs sm:text-sm rounded-xl font-bold transition-all border shadow-sm bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700";
+            });
+            
+            const activeBtn = document.getElementById(`btn-${type}`);
+            activeBtn.className = "type-btn py-2.5 px-1 text-xs sm:text-sm rounded-xl font-bold transition-all border shadow-md bg-blue-600 text-white border-blue-500 transform scale-[1.02]";
+            
+            if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+        }
+
+        function showToast(message, type = 'error') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            
+            document.getElementById('toastMsg').innerText = message;
+            
+            if (type === 'error') {
+                toast.className = "fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 z-[100] flex items-center font-medium";
+                icon.className = "fa-solid fa-circle-exclamation mr-2";
+            } else if (type === 'warning') {
+                toast.className = "fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-orange-500 text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 z-[100] flex items-center font-medium";
+                icon.className = "fa-solid fa-triangle-exclamation mr-2";
+            } else {
+                toast.className = "fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 z-[100] flex items-center font-medium";
+                icon.className = "fa-solid fa-circle-check mr-2";
+            }
+            
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, -10px)';
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 0)';
+            }, 3500);
+            
+            if(tg && tg.HapticFeedback) {
+                if(type === 'error') tg.HapticFeedback.notificationOccurred('error');
+                else if(type === 'warning') tg.HapticFeedback.notificationOccurred('warning');
+                else tg.HapticFeedback.notificationOccurred('success');
+            }
+        }
+
+        // --- Settings / API Key Management ---
+        function openSettings() {
+            const modal = document.getElementById('settingsModal');
+            document.getElementById('apiKeyInput').value = userApiKey;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            // Small delay for animation
+            setTimeout(() => {
+                modal.style.opacity = '1';
+                document.getElementById('settingsContent').style.transform = 'scale(1)';
+            }, 10);
+            if(tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function closeSettings() {
+            const modal = document.getElementById('settingsModal');
+            modal.style.opacity = '0';
+            document.getElementById('settingsContent').style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function saveSettings() {
+            const newKey = document.getElementById('apiKeyInput').value.trim();
+            userApiKey = newKey;
+            localStorage.setItem('gemini_api_key', newKey);
+            showToast("Settings Save Ho Gayin! ✅", "success");
+            closeSettings();
+        }
+
+        // --- Core Generation Logic ---
+        async function handleGenerateClick() {
+            const topic = document.getElementById('topicInput').value.trim();
+            const activeKey = platformApiKey || userApiKey;
+            
+            if (!topic) {
+                showToast("Bhai, pehle koi topic toh likhein! 😅", "warning");
+                return;
+            }
+
+            if (!activeKey) {
+                showToast("API Key Missing! Upar settings (⚙️) mein apni API key daalein.", "error");
+                setTimeout(openSettings, 1500);
+                return;
+            }
+
+            if (freeTries <= 0) {
+                showRewardedAd();
+                return;
+            }
+
+            // Start Generation UI
+            isGenerating = true;
+            document.getElementById('btnText').innerHTML = "AI Soch Raha Hai...";
+            document.getElementById('btnLoader').classList.remove('hidden');
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('resultBox').classList.add('hidden');
+            if(tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+            try {
+                const generatedText = await fetchFromGeminiWithRetry(topic, selectedType, activeKey);
+                
+                // Success
+                document.getElementById('resultContent').innerText = generatedText;
+                document.getElementById('resultBox').classList.remove('hidden');
+                
+                // Deduct try
+                freeTries--;
+                updateTriesUI();
+                if(tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                
+                // Scroll down to show result smoothly
+                setTimeout(() => {
+                    document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 200);
+
+            } catch (error) {
+                console.error("API Error Details:", error);
+                
+                // Friendly error messages based on common issues
+                let errorMsg = "System error! Thodi der baad try karein.";
+                if (error.message.includes("403") || error.message.includes("400") || error.message.includes("API key not valid")) {
+                    errorMsg = "API Key galat hai! Settings mein sahi key daalein.";
+                } else if (!navigator.onLine) {
+                    errorMsg = "Internet connection check karein!";
+                }
+                
+                showToast(errorMsg, "error");
+            } finally {
+                isGenerating = false;
+                document.getElementById('btnLoader').classList.add('hidden');
+                document.getElementById('generateBtn').disabled = false;
+                updateTriesUI(); 
+            }
+        }
+
+        // --- Gemini API with Exponential Backoff ---
+        async function fetchFromGeminiWithRetry(topic, type, keyToUse, retries = 3) {
+            const delays = [1000, 2000, 4000];
+            
+            let systemInstruction = "Aap ek expert social media strategist hain. Aapko aasan aur modern Roman Urdu / Hindi mein content likhna hai. Format clean aur padhne mein asaan hona chahiye.";
+            
+            if (type === 'hook') {
+                systemInstruction += " User ke topic par 3 bohot hi catchy, short, aur viral hooks banayein jo Instagram Reels ya TikTok par pehle 3 second mein viewer ko rok lein. Emojis ka khoob use karein. Har hook ke darmiyan line break zaroor dein.";
+            } else if (type === 'script') {
+                systemInstruction += " User ke topic par ek 30-60 seconds ki YouTube Shorts / Reels ki complete script likhein. Script in parts mein divide karein: 1. Hook (0-3s), 2. Body (value), 3. CTA (Call to action). Emojis aur visual hints (kya dikhana hai) brackets [ ] mein likhein.";
+            } else if (type === 'meme') {
+                systemInstruction += " User ke topic par 3 funny meme ideas dein. Har idea mein clear batayein ke 'Visual / Scene' kaisa hoga aur uspar 'Text' kya likha hoga. Relatable aur trendy banayein.";
+            }
+
+            const payload = {
+                contents: [{ parts: [{ text: `Topic: ${topic}` }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    temperature: 0.7, // Add some creativity
+                }
+            };
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${keyToUse}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(`API Error ${response.status}: ${errData?.error?.message || 'Unknown Error'}`);
+                    }
+                    
+                    const data = await response.json();
+                    if(data.candidates && data.candidates[0].content && data.candidates[0].content.parts) {
+                        return data.candidates[0].content.parts[0].text;
+                    } else {
+                        throw new Error("Invalid response format from AI.");
+                    }
+                    
+                } catch (error) {
+                    if (i === retries - 1) throw error; 
+                    await new Promise(resolve => setTimeout(resolve, delays[i])); 
+                }
+            }
+        }
+
+        // --- Monetag Ad Simulation Logic ---
+        function showRewardedAd() {
+            const adModal = document.getElementById('adModal');
+            const adContent = document.getElementById('adContent');
+            const closeBtn = document.getElementById('closeAdBtn');
+            const progress = document.getElementById('adProgressBar');
+            const countdownText = document.getElementById('adCountdownText');
+            
+            adModal.classList.remove('hidden');
+            adModal.classList.add('flex');
+            setTimeout(() => {
+                adModal.style.opacity = '1';
+                adContent.style.transform = 'scale(1)';
+            }, 10);
+            
+            let seconds = 5;
+            progress.style.width = '0%';
+            closeBtn.disabled = true;
+            closeBtn.className = "w-full bg-gray-300 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-bold py-3 px-4 rounded-xl cursor-not-allowed transition-colors";
+            closeBtn.innerText = "Ad Band Karein";
+            
+            const interval = setInterval(() => {
+                seconds--;
+                countdownText.innerText = `${seconds} seconds baki hain...`;
+                progress.style.width = `${((5 - seconds) / 5) * 100}%`;
+                
+                if (seconds <= 0) {
+                    clearInterval(interval);
+                    countdownText.innerText = "Reward mil gaya! 🎉";
+                    closeBtn.disabled = false;
+                    closeBtn.className = "w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl transition-colors shadow-lg shadow-blue-500/30";
+                    closeBtn.innerText = "Close Karein";
+                    
+                    // Add reward
+                    freeTries = 1; 
+                }
+            }, 1000);
+        }
+
+        function closeAdAndReward() {
+            const adModal = document.getElementById('adModal');
+            const adContent = document.getElementById('adContent');
+            
+            adModal.style.opacity = '0';
+            adContent.style.transform = 'scale(0.95)';
+            
+            setTimeout(() => {
+                adModal.classList.add('hidden');
+                adModal.classList.remove('flex');
+                
+                updateTriesUI();
+                showToast("Aapko 1 free try mil gaya hai! 🎁", "success");
+                
+                // Auto generate if topic is filled
+                if(document.getElementById('topicInput').value.trim() !== '') {
+                    setTimeout(() => handleGenerateClick(), 600);
+                }
+            }, 300);
+        }
+
+        // --- Utilities ---
+        function copyResult() {
+            const text = document.getElementById('resultContent').innerText;
+            if (!text) return;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Copy ho gaya! 📋", "success");
+            } catch (err) {
+                showToast("Copy fail ho gaya.", "error");
+            }
+            document.body.removeChild(textArea);
+            if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+        }
+
+        // Initialize UI
+        initTheme();
+        selectType('hook');
+        updateTriesUI();
+
+    </script>
+</body>
+</html>
